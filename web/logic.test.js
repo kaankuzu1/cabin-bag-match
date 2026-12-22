@@ -62,6 +62,8 @@ test("open checks and bags that may be theirs come first, bags without an owner 
 
 test("where a bag was seen", () => {
   assert.equal(whereSeen(bag("gate-1", "p1", { at_door: "hidden" })), "Seen at the ticket check. Not visible at the door");
+  assert.equal(whereSeen(bag("gate-1", "p1", { at_door: "conflict" }), true), "Seen at the ticket check. Please check");
+  assert.equal(whereSeen(bag("gate-1", "p1", { at_door: "conflict" })), "Seen at the ticket check");
   assert.equal(whereSeen(bag("door-1", "p1", { at_door: "conflict" })), "Seen at the aircraft door only");
 });
 
