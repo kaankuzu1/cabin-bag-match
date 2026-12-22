@@ -21,7 +21,7 @@ const named = (p) => html`<span class="mono">${p.seat}</span> ${p.name}`;
 const picture = (bag) => html`<div class="photo">${bag.photo ? html`<img src="${bag.photo}" alt="${bag.name}">` : html`<span>No photo</span>`}</div>`;
 
 const bagCard = (bag, actions) => html`<li class="bag ${bag.removed ? "gone" : ""}" data-key="${bag.id}">${picture(bag)}
-  <div><strong>${bag.name}</strong><small>${whereSeen(bag)}</small>${actions}</div></li>`;
+  <div><strong>${bag.name}</strong><small>${whereSeen(bag, record.checks.some((c) => c.bag === bag.id))}</small>${actions}</div></li>`;
 
 const bagLinks = (bag) => html`<div class="links"><button class="link" data-do="pickOwner" data-bag="${bag.id}">Change owner</button>
   <button class="link" data-do="notABag" data-bag="${bag.id}">Not a bag</button></div>`;
@@ -160,7 +160,7 @@ function seatMap() {
       tabindex="${p.seat === (ui.seat ?? "1F") ? 0 : -1}" aria-label="${label}" title="${label}">${look !== "expected" && p.bag_ids.slice(0, 3).map(() => html`<i></i>`)}</button>`;
   };
   return html`<section class="box" aria-label="Seat map"><h2>Cabin <small>Rows 1 to 30, front on the left</small></h2>
-    <div class="cabin"><div class="plane"><span></span>${Array.from({ length: 30 }, (_, i) => html`<span class="lab mono">${i + 1}</span>`)}
+    <div class="cabin"><div class="plane"><span></span>${Array.from({ length: 30 }, (_, i) => html`<span class="lab mono ${i && (i + 1) % 5 ? "between" : ""}">${i + 1}</span>`)}
       ${seatRows(record.passengers).map((row, i) => html`${i === 3 && html`<div class="aisle">Aisle</div>`}<span class="lab mono">${row.letter}</span>${row.seats.map(seat)}`)}</div></div>
     <div class="key"><span><span class="st boarded"><i></i></span>Boarded, one mark per bag</span><span><span class="st ticketed"></span>Ticket scanned</span>
       <span><span class="st check"></span>Please check</span><span><span class="st offloaded"></span>Taken off</span><span><span class="st"></span>Not boarded</span></div></section>`;
@@ -196,7 +196,10 @@ export function drawn() {
   const video = document.querySelector("#camera");
   if (video && ui.camera && video.srcObject !== ui.camera) video.srcObject = ui.camera;
   if (focus) {
-    document.querySelector(focus)?.focus();
+    const target = document.querySelector(focus);
+    target?.focus();
+    // On a narrow screen the panel is below the cabin: bring it into view, or nothing seems to happen.
+    if (matchMedia("(max-width:1080px)").matches) target?.closest(".side")?.scrollIntoView();
     focus = null;
   }
 }

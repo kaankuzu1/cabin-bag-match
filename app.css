@@ -171,6 +171,6 @@ legend{font-weight:700;padding:0;margin-bottom:4px}
 .todo{margin:0 0 12px;padding-left:20px}
 
 @media (max-width:1180px){.top .count{order:1}.top .quiet{order:2;margin-left:auto}}
-@media (max-width:1080px){.grid{grid-template-columns:minmax(0,1fr)}.rows{max-height:320px}}
-@media (max-width:640px){.two{grid-template-columns:1fr}.app{padding:12px}.plane{padding:10px 6px 10px 16px;gap:3px 1px;border-radius:44px 8px 8px 44px}.plane .lab{font-size:9px}}
+@media (max-width:1080px){.grid{grid-template-columns:minmax(0,1fr)}.side{scroll-margin-top:12px}.search input,.field{font-size:16px}.rows{max-height:320px}}
+@media (max-width:640px){.two{grid-template-columns:1fr}.app{padding:12px}.plane{padding:10px 6px 10px 16px;gap:3px 1px;border-radius:44px 8px 8px 44px}.plane .lab{font-size:10px}.plane .between{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

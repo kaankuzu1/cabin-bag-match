@@ -71,10 +71,10 @@ export function offloadState(snapshot, passengerId) {
 
 export const time = (iso) => (iso ? iso.slice(11, 16) : "");
 
-/** Where a bag was seen, in words. */
-export function whereSeen(bag) {
+/** Where a bag was seen, in words. asked: crew still have a question about it to answer. */
+export function whereSeen(bag, asked = false) {
   if (bag.removed) return "Removed from the cabin";
   if (bag.id.startsWith("door-")) return "Seen at the aircraft door only";
   return { waiting: "Seen at the ticket check", seen: "Seen at the ticket check and aircraft door",
-    hidden: "Seen at the ticket check. Not visible at the door", conflict: "Seen at the ticket check. Please check" }[bag.at_door];
+    hidden: "Seen at the ticket check. Not visible at the door", conflict: `Seen at the ticket check${asked ? ". Please check" : ""}` }[bag.at_door];
 }
