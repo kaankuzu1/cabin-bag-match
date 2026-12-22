@@ -121,6 +121,19 @@ def test_suitcase_with_someone_else_flags_both_people():
     assert results[0].conflicts == [("with_someone_else", "b1")]
 
 
+def test_own_suitcase_that_looks_different_is_one_question():
+    known = [Known("ana", ANA, 1, [KnownBag("b1", "suitcase", look(0.32, 0, 0.95))]), Known("ben", BEN, 2, [KnownBag("b2", "suitcase", look(0.4, 0, 0.92))])]
+    p = walker(1, ANA)
+    r, = door([p, behind(5, p, look(1, 0, 0))], known)
+    assert r.conflicts == [("looks_different", "b1")]  # and not that Ben's, which is hardly more alike, came with her
+
+
+def test_quite_another_suitcase_is_still_two_conflicts():
+    p = walker(1, ANA)
+    r, = door([p, behind(5, p, look(1, 0, 0))], [Known("ana", ANA, 1, [KnownBag("b1", "suitcase", look(0, 0, 1))])])
+    assert r.conflicts == [("extra_bag", "door-5"), ("suitcase_missing", "b1")]
+
+
 def test_no_door_view_boards_when_leaving_the_gate_view():
     assert boarded_without_door(left_view=True, scanned=True)
     assert not boarded_without_door(left_view=False, scanned=True)

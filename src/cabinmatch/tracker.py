@@ -39,6 +39,13 @@ def inside_picture(b: Box) -> bool:
     return b[0] > e and b[1] > e and b[2] < 1 - e and b[3] < 1 - e
 
 
+def reachable(old: Track, new: Track) -> bool:
+    """Nobody crosses the picture in a moment: allow about two body heights a second."""
+    start = new.boxes[new.first]
+    size = max(old.box[3] - old.box[1], start[3] - start[1])
+    return np.linalg.norm(center(old.box) - center(start)) <= size * (0.5 + 2 * (new.first - old.last))
+
+
 class _Memory:
     """What the tracker needs to know about a track besides the track itself."""
 
@@ -79,6 +86,11 @@ class Tracker:
     @staticmethod
     def settled(track: Track, t: float) -> bool:
         return track.look is not None or t - track.first > config.SETTLE
+
+    def color(self, pieces: list[int]) -> str:
+        """The colour that these pieces of one bag had most often."""
+        seen = sum((self._memory[k].colors for k in pieces if k in self._memory), Counter())
+        return seen.most_common(1)[0][0] if seen else ""
 
     # ----- place -----
     def _expected(self, track: Track, t: float) -> Box:
@@ -164,17 +176,10 @@ class Tracker:
             out.append(track)
         return out
 
-    @staticmethod
-    def _reachable(old: Track, new: Track) -> bool:
-        """Nobody crosses the picture in a moment: allow about two body heights a second."""
-        start = new.boxes[new.first]
-        size = max(old.box[3] - old.box[1], start[3] - start[1])
-        return np.linalg.norm(center(old.box) - center(start)) <= size * (0.5 + 2 * (new.first - old.last))
-
     def _same_as_before(self, track: Track, seen: list[Track]) -> Track | None:
         gone = [k for k in self.tracks.values()
                 if k.kind == track.kind and k.look is not None and k not in seen and k.id not in self.closed
-                and k.last < track.first and track.first - k.last <= config.REJOIN_WITHIN and self._reachable(k, track)]
+                and k.last < track.first and track.first - k.last <= config.REJOIN_WITHIN and reachable(k, track)]
         ranked = sorted(((similar(track.look, k.look), k.id, k) for k in gone), reverse=True)
         if not ranked or ranked[0][0] < config.REJOIN_MAYBE:
             return None

@@ -350,3 +350,20 @@ def test_every_change_is_announced(record):
     add_bag(record, "gate-9", "gate-1")
     record.move_bag("gate-9", B)
     assert len(heard) == 3
+
+
+def test_perhaps_the_same_bag_is_asked_about_its_likely_owner(record):
+    add_bag(record, "gate-9", "gate-1")
+    record.apply(BagSeen(3, "gate-8", "backpack", "Blue", None, None))
+    record.apply(BagsJoined(7, "gate-9", "gate-8", False))
+    [check] = record.snapshot()["checks"]
+    assert (check["kind"], check["passengers"]) == ("same_bag", [A])
+
+
+def test_bag_that_looks_different_asks_whether_it_is_the_same(record):
+    add_bag(record, "gate-9", "gate-1")
+    door(record, "door-1", A, conflicts=[("looks_different", "gate-9")])
+    [check] = record.snapshot()["checks"]
+    assert check["text"] == "Black suitcase with A. Yilmaz (14C) looked different at the aircraft door. Is it the same one?"
+    record.keep(check["id"])
+    assert kinds(record) == [] and who(record, A)["bag_ids"] == ["gate-9"]

@@ -1,4 +1,5 @@
 // The small parts every screen shares: safe HTML, updating the page in place, and talking to the server.
+import { ask } from "./server.js";
 
 class Html {
   constructor(text) { this.text = text; }
@@ -57,7 +58,7 @@ export async function send(path, body = {}) {
   let answer;
   try {
     const raw = body instanceof Blob;
-    answer = await fetch(path, { method: "POST", body: raw ? body : JSON.stringify(body),
+    answer = await ask(path, { method: "POST", body: raw ? body : JSON.stringify(body),
       headers: { "Content-Type": raw ? "application/octet-stream" : "application/json" } });
   } catch {
     throw new Error("The app isn't answering. Check that it is still running on this Mac.");
@@ -68,7 +69,7 @@ export async function send(path, body = {}) {
 }
 
 export async function get(path) {
-  const answer = await fetch(path);
+  const answer = await ask(path);
   if (!answer.ok) throw new Error("The app isn't answering.");
   return answer.json();
 }

@@ -2,6 +2,7 @@
 import { NO_MATCH, bagsAboard, checksFor, count, offloadState, search, seatLabel, seatLook, seatRows, STATUS, time, whereSeen } from "./logic.js";
 import { html, send } from "./page.js";
 import { redraw } from "./main.js";
+import * as place from "./place.js";
 
 const VIEW = { gate: "Ticket check", door: "Aircraft door" };
 
@@ -116,7 +117,7 @@ function offloadSheet(p) {
       <ul class="plain bags">${s.warnings.map((b) => bagCard(b, html`<button class="link" data-do="move" data-bag="${b.id}" data-passenger="${p.id}">It's theirs</button>`))}</ul></div>`}
     <p class="empty">Ask the passenger if they have anything else. Small items may not be on camera.</p>
     <form data-do="confirmOffload" data-passenger="${p.id}"><label for="crew">Your name</label>
-      <input class="field" id="crew" data-key="crew-${p.id}" data-input="crewName" autocomplete="off">
+      <input class="field" id="crew" data-key="crew-${p.id}" data-input="crewName" maxlength="60" autocomplete="off">
       <button class="btn full" ${s.canConfirm && ui.crewName.trim() ? "" : html`disabled`}>${s.bags.length ? "Confirm all bags removed" : "Confirm there are no bags"}</button>
       <p class="hint">${s.todo || (!ui.crewName.trim() && "Enter your name to confirm.")}</p></form></section>`;
 }
@@ -127,7 +128,7 @@ function photoSheet() {
     ${camera ? html`<div class="shot" data-key="camera"><video id="camera" data-own autoplay playsinline muted></video></div>
         <div class="choices"><button class="btn" data-do="takePhoto">Take photo</button><button class="btn line" data-do="stopCamera">Cancel</button></div>`
       : photo ? html`<div class="shot" data-key="shot"><img src="${photo}" alt="The photo of the bag"></div>`
-        : html`<p class="empty">Take a photo of the bag, or choose one. It is compared with every bag seen at boarding and isn't saved.</p>`}
+        : html`<p class="empty">${place.PHOTO_INTRO}</p>`}
     ${busy && html`<p class="empty" role="status">Comparing with the bags on board…</p>`}
     ${answer && html`<div role="status"><p class="empty">${answer.message || (answer.matches.length === 1 ? "One bag looks like this. Compare the photos."
       : `${answer.matches.length} bags look like this. Compare the photos and pick the owner.`)}</p>
@@ -139,14 +140,13 @@ function photoSheet() {
             : html`<button class="tick" data-do="pickOwner" data-bag="${id}">Choose owner</button>`}</div></li>`;
       })}</ul></div>`}
     ${!camera && !busy && html`<div class="acts">${answer?.matches.length > 0 && html`<button class="btn line full" data-do="noneOfThese">None of these</button>`}
-      <button class="btn ${photo ? "line" : ""} full" data-do="startCamera">${photo ? "Take another photo" : "Take a photo"}</button>
-      <label class="btn line full file">Choose a photo<input type="file" accept="image/jpeg,image/png" data-change="choosePhoto"></label></div>`}</section>`;
+      ${place.photoButtons(photo)}</div>`}</section>`;
 }
 
 // ----- the rest of the screen -----
 function camera(view) {
   const stopped = view.state !== "playing" && view.message;
-  return html`<figure class="cam" data-key="${view.view}">${record.phase === "boarding" && html`<img src="/video/${view.view}" alt="Live picture from the ${VIEW[view.view].toLowerCase()} camera, faces blurred">`}
+  return html`<figure class="cam" data-key="${view.view}">${record.phase === "boarding" && place.picture(view.view, `Live picture from the ${VIEW[view.view].toLowerCase()} camera, faces blurred`)}
     <figcaption>${VIEW[view.view]}</figcaption>${stopped && html`<p class="state">${view.message}</p>`}</figure>`;
 }
 
@@ -182,12 +182,12 @@ export function view(snapshot) {
   return html`<header class="top" data-key="top"><div class="flight"><b class="mono">${record.flight}</b><span>Gate ${record.gate}</span>${record.simulation && html`<span class="tag sim">3D simulation</span>`}</div>
       <div class="count"><b class="mono">${aboard}</b> of ${record.passengers.length} boarded, <b class="mono">${bags}</b> ${bags === 1 ? "bag" : "bags"}</div>
       ${searchBox()}<button class="btn line" data-do="photo">Whose bag is this?</button><button class="btn quiet" data-do="end">End flight</button></header>
-    <div class="grid" data-key="grid"><div class="stack"><div class="${record.views.length > 1 ? "two" : "one"}">${record.views.map(camera)}</div>${seatMap()}</div><div class="side">${panel}</div></div>
+    <div class="grid" data-key="grid"><div class="stack"><div class="${record.views.length > 1 ? "two" : "one"}">${record.views.map(camera)}</div>${place.player()}${seatMap()}</div><div class="side">${panel}</div></div>
     <p class="sample" data-key="sample">Passenger data is invented: ${record.labels === "neutral" ? "seats and booking codes" : "names, seats and booking codes"} don't belong to real people, and the ticket scan is simulated.
-      Faces are blurred.${record.simulation && " The boarding scene is a 3D simulation; finding people and bags in it is real."}</p>
+      Faces are blurred.${record.simulation && place.REAL}</p>
     ${ui.ending && html`<div class="veil" data-key="end"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="end-title" aria-describedby="end-text">
-      <h2 id="end-title">End flight ${record.flight}?</h2><p id="end-text">This deletes everything recorded for this flight from this Mac: bag photos, matches, passenger assignments and who was taken off. The original video files aren't deleted.</p>
-      <div class="choices"><button class="btn" data-do="keepGoing" id="keep-going">Keep the flight open</button><button class="btn danger" data-do="endNow">End flight and delete</button></div></div></div>`}`;
+      <h2 id="end-title">End flight ${record.flight}?</h2><p id="end-text">${place.ENDING.text}</p>
+      <div class="choices"><button class="btn" data-do="keepGoing" id="keep-going">Keep the flight open</button><button class="btn danger" data-do="endNow">${place.ENDING.yes}</button></div></div></div>`}`;
 }
 
 /** After each drawing: things HTML alone can't say. */
@@ -206,14 +206,16 @@ function closeCamera() {
   if (ui) ui.camera = null;
 }
 
-async function compare(blob) {
+const compare = (blob) => compareWith(URL.createObjectURL(blob), blob);
+
+export async function compareWith(photo, body) {
   if (ui.photo) URL.revokeObjectURL(ui.photo);
-  ui.photo = URL.createObjectURL(blob);
+  ui.photo = photo;
   ui.answer = null;
   ui.busy = true;
   redraw();
   try {
-    ui.answer = await send("/api/lookup", blob);
+    ui.answer = await send("/api/lookup", body);
   } finally {
     ui.busy = false;
   }
@@ -231,6 +233,7 @@ function setField(id, value) {
 }
 
 export const actions = {
+  ...place.actions,
   query(_, field) { ui.query = field.value; },
   pickQuery(_, field) { ui.pickQuery = field.value; },
   crewName(_, field) { ui.crewName = field.value; },
@@ -263,7 +266,7 @@ export const actions = {
     return send(`/api/passengers/${d.passenger}/offload/confirm`, { name: ui.crewName, bags: offloadState(snapshot, d.passenger).bags.map((b) => b.id) });
   },
   photo() { go("photo"); Object.assign(ui, { photo: null, answer: null }); focus = ".sheet .back"; },
-  noneOfThese() { ui.answer = { matches: [], message: "None of the recorded bags. Try a photo from the side the camera saw, or search by name." }; },
+  noneOfThese() { ui.answer = { matches: [], message: place.NONE_ALIKE }; },
   async startCamera() {
     try {
       ui.camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } } });

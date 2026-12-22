@@ -152,3 +152,14 @@ def test_a_suitcase_starting_to_roll_is_not_lost(tracker):
     for i, found in enumerate(pictures):
         tracker.update(Frame("gate", (i + i // 2) / 15, IMAGE), found)
     assert list(tracker.tracks) == [1]
+
+
+def test_a_bag_is_named_after_the_colour_most_of_its_pieces_had():
+    from collections import Counter
+
+    from cabinmatch.tracker import _Memory
+    tracker = Tracker("gate", None)
+    for id, colors in ((1, {"Silver": 1}), (2, {"Navy": 3, "Silver": 1})):
+        tracker._memory[id] = _Memory()
+        tracker._memory[id].colors = Counter(colors)
+    assert (tracker.color([1]), tracker.color([1, 2]), tracker.color([9])) == ("Silver", "Navy", "")

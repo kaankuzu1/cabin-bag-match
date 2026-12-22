@@ -10,6 +10,7 @@ import numpy as np
 
 from cabinmatch import config
 from cabinmatch.appearance import similar
+from cabinmatch.tracker import area, reachable, shared
 from cabinmatch.types import Box, Track
 
 MOVING = 0.12  # body heights a second
@@ -45,6 +46,13 @@ def ranked(scores: dict[int, float]) -> tuple[int | None, float, int | None, flo
         return order[0][1], 1, None, 0
     both = order[0][0] + order[1][0]
     return order[0][1], order[0][0] / both, order[1][1], order[1][0] / both
+
+
+def follows(earlier: Track, later: Track) -> bool:
+    """Whether these can be two pieces of one bag: never seen apart, only on top of each other where one takes over."""
+    both = [t for t in later.boxes if t in earlier.boxes]
+    return earlier.last - later.first <= (config.BAG_SEAM if both else 0) and all(
+        shared(a, b) > min(area(a), area(b)) / 3 for a, b in ((earlier.boxes[t], later.boxes[t]) for t in both))
 
 
 class BagLinker:
@@ -140,20 +148,38 @@ class BagLinker:
 
     def same_bag(self) -> list[tuple[int, int, bool]]:
         """(kept, joined, sure): pieces of one bag whose tracking broke. Same owner, alike, never seen together."""
-        out, joined = [], set()
+        out, whole = [], {}  # whole: the first piece of the bag that a later piece surely belongs to
         bags = sorted((b for b in self._bags.values() if b.look is not None), key=lambda b: (b.first, b.id))
         for i, later in enumerate(bags):
-            for earlier in reversed(bags[:i]):
-                if earlier.id in joined or earlier.last >= later.first:
+            perhaps = None
+            for earlier in reversed(bags[:i]):  # looks change on the way, so the piece just before is the best to compare with
+                if not follows(earlier, later):
                     continue
                 a, b = self._evidence[earlier.id].link, self._evidence[later.id].link
                 if not (a and b and a.owner is not None and a.owner == b.owner):
                     continue
-                alike = similar(earlier.look, later.look)
-                if alike >= config.SAME_BAG_MAYBE:
-                    sure = bool(alike >= config.SAME_BAG_MIN)
-                    out.append((earlier.id, later.id, sure))
-                    if sure:
-                        joined.add(later.id)
+                first, alike = whole.get(earlier.id, earlier.id), similar(earlier.look, later.look)
+                if alike >= config.SAME_BAG_MIN:
+                    whole[later.id] = first
+                    perhaps = None
+                    out.append((first, later.id, True))
                     break
+                if alike >= config.SAME_BAG_MAYBE and perhaps is None:
+                    perhaps = first, later.id, False
+            if perhaps:
+                out.append(perhaps)
+        return out + self._first_glimpses(bags)
+
+    def _first_glimpses(self, bags: list[Track]) -> list[tuple[int, int, bool]]:
+        """Bags lost before they had an owner, found again at once and close by. The piece with an owner is kept."""
+        out = []
+        for lost in bags:
+            if self._evidence[lost.id].link is not None:
+                continue
+            found = [b for b in bags if b is not lost and b.last > lost.last and follows(lost, b)
+                     and b.first - lost.last <= config.BAG_LOST and reachable(lost, b)
+                     and (link := self._evidence[b.id].link) and link.owner is not None]
+            alike, _, bag = max(((similar(lost.look, b.look), -b.first, b) for b in found), default=(0, 0, None), key=lambda x: x[:2])
+            if bag and alike >= config.SAME_BAG_MAYBE:
+                out.append((bag.id, lost.id, bool(alike >= config.SAME_BAG_MIN)))
         return out

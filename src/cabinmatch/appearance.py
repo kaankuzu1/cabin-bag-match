@@ -131,7 +131,7 @@ def color_name(image: np.ndarray, box: Box) -> str:
 def _name(hue: float, s: float, v: float) -> str:
     if v < 0.22 or (v < 0.32 and s < 0.35):
         return "Black"
-    if s < 0.16:
+    if s < (0.28 if 170 <= hue < 255 else 0.16):  # daylight and dim halls give grey and silver a blue tint
         return "White" if v > 0.9 else "Silver" if v > 0.6 else "Grey"
     if hue < 14 or hue >= 345:
         return "Pink" if s < 0.5 and v > 0.65 else "Brown" if v < 0.45 and s < 0.65 else "Red"

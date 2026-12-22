@@ -119,15 +119,19 @@ class _View:
                 self._photos[bag.id] = crop(blurred, bag.photo_box, margin=0.06).copy()
 
     def _bag_news(self, t: float, bag: Track) -> list[Event]:
-        if not self._news("bag", bag.id, t, (bag.label, bag.color, id(bag.look), bag.photo_at)):
+        color = self.tracker.color([bag.id, *(b for (a, b), sure in self._joined.items() if sure and a == bag.id)])
+        if not self._news("bag", bag.id, t, (bag.label, color, id(bag.look), bag.photo_at)):
             return []
-        return [BagSeen(t, self.id(bag.id), bag.label, bag.color, bag.look, self._photos.pop(bag.id, None))]
+        return [BagSeen(t, self.id(bag.id), bag.label, color, bag.look, self._photos.pop(bag.id, None))]
 
     def _joins(self, t: float) -> list[Event]:
         now = {(kept, joined): sure for kept, joined, sure in self.linker.same_bag()}
         out = [BagsJoined(t, self.id(a), self.id(b), None) for a, b in self._joined if (a, b) not in now]
         out += [BagsJoined(t, self.id(a), self.id(b), sure) for (a, b), sure in now.items() if self._joined.get((a, b)) != sure]
         self._joined = now
+        for kept in {a for (a, _), sure in now.items() if sure}:  # its later pieces may show its colour better
+            if kept in self.tracker.tracks:
+                out += self._bag_news(t, self.tracker.tracks[kept])
         return out
 
     def _boarding(self, t: float, results) -> list[Event]:
@@ -161,9 +165,20 @@ class _View:
         between = self._between(t)
         out = [box for kind, box in between.values() if kind == "person"]
         nearest: dict[int, Box] = {}
-        for _, tracks in sorted(near, key=lambda s: -abs(s[0] - t)):
-            nearest.update({k: box for k, (kind, box) in tracks.items() if kind == "person"})
-        return out + [grown(box, config.BLUR_GROWN) for k, box in nearest.items() if k not in between]
+        around: dict[int, list[Box]] = {}
+        for when, tracks in sorted(near, key=lambda s: -abs(s[0] - t)):
+            people = {k: box for k, (kind, box) in tracks.items() if kind == "person"}
+            nearest.update(people)
+            if abs(when - t) <= config.BLUR_AROUND:
+                for k, box in people.items():
+                    around.setdefault(k, []).append(box)
+        out += [grown(box, config.BLUR_GROWN) for k, box in nearest.items() if k not in between]
+        for boxes in around.values():
+            x0, y0, x1, y1 = zip(*boxes)
+            tall = [b - a for a, b in zip(y0, y1)]
+            if max(tall) - min(tall) > config.BLUR_CHANGE * max(tall):
+                out.append((min(x0), min(y0), max(x1), max(y1)))
+        return out
 
     def _between(self, t: float) -> dict[int, tuple[str, Box]]:
         """Everything found both just before and just after time t, at its place in between."""

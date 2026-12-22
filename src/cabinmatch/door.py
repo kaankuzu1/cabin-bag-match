@@ -39,7 +39,7 @@ class DoorResult:
     candidates: list[str]
     seen: list[str]
     hidden: list[str]
-    conflicts: list[tuple[str, str]]  # suitcase_missing, extra_bag or with_someone_else; and the bag
+    conflicts: list[tuple[str, str]]  # suitcase_missing, looks_different, extra_bag or with_someone_else; and the bag
 
 
 def boarded_without_door(left_view: bool, scanned: bool) -> bool:
@@ -146,7 +146,14 @@ class DoorDesk:
                 continue
             others = [(similar(c.look, b.look), b.id) for k in known if k is not match for b in k.bags if self._same_type(c, b)]
             alike, other = max(others, default=(0, None))
-            conflicts.append(("with_someone_else", other) if alike >= config.DOOR_BAG_MIN else ("extra_bag", f"door-{c.id}"))
+            own_alike, own = max(((similar(c.look, b.look), b.id) for b in left.values() if self._same_type(c, b)), default=(0, None))
+            if alike >= config.DOOR_BAG_MIN and alike - own_alike >= config.DOOR_MARGIN:
+                conflicts.append(("with_someone_else", other))
+            elif own_alike >= config.DOOR_BAG_MAYBE:  # one question, rather than one bag missing and another too many
+                conflicts.append(("looks_different", own))
+                del left[own]
+            else:
+                conflicts.append(("with_someone_else", other) if alike >= config.DOOR_BAG_MIN else ("extra_bag", f"door-{c.id}"))
         hidden = []
         for b in left.values():
             if b.label in ON_THE_FLOOR and self._full_view.get(person.id, 0) >= config.DOOR_FULL_VIEW:

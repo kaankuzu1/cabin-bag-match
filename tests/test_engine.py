@@ -221,6 +221,15 @@ def test_heads_are_blurred_even_where_the_person_was_missed():
     assert sharp(head_of(view.picture(Frame("gate", 0.5, CHECKS), {}), (0.1, 0.3, 0.2, 0.6))) > 60
 
 
+def test_the_head_of_someone_coming_into_view_is_blurred():
+    """First only an arm low in the picture is found, a moment later the whole person. The head shows in between."""
+    view = _View(GATE, "invented", None, None)
+    arm, person = (0.0, 0.8, 0.12, 1.0), (0.0, 0.2, 0.2, 1.0)
+    view.seen.extend([(1.0, {1: ("person", arm)}), (1.1, {1: ("person", person)}), (1.2, {1: ("person", person)})])
+    for t in (0.9, 1.0, 1.03, 1.07):
+        assert sharp(head_of(view.picture(Frame("gate", t, CHECKS), {}), person)) < 12, t
+
+
 def test_the_true_answers_are_never_opened(monkeypatch):
     import builtins
     import pathlib

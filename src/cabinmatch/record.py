@@ -300,7 +300,7 @@ class Record:
                 add("owner_unsure", f"{id}:{owner}:{other}", [owner, other], text, id)
             first = shown.get(bag["maybe_part_of"])
             if first and not bag["chosen"]:
-                add("same_bag", f"{bag['maybe_part_of']}:{id}", [owner],
+                add("same_bag", f"{bag['maybe_part_of']}:{id}", [owner, self._owner(first)],
                     f"{name} may be the same bag as the other {self._bag_name(first).lower()}. If it is, choose “Not a bag” on one.", id)
             if self._open_conflict(bag):
                 people = list(dict.fromkeys(who for _, who in bag["conflicts"]))
@@ -309,6 +309,8 @@ class Record:
                     text = f"{name} was scanned with {self._named(owner)} but came aboard with {self._named(holder)}."
                 elif id.startswith("door-"):
                     text = f"{name} came aboard with {self._named(people[0])} but wasn't seen at the ticket check."
+                elif bag["conflicts"][-1][0] == "looks_different":
+                    text = f"{name} with {self._named(people[0])} looked different at the aircraft door. Is it the same one?"
                 else:
                     text = f"{name} wasn't with {self._named(people[0])} at the aircraft door."
                 add("door_conflict", f"{id}:{'+'.join(map(str, people))}", [owner, *people], text, id)

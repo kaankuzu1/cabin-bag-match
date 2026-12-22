@@ -3,6 +3,9 @@
 Links each cabin bag to the passenger carrying it, live from two ordinary cameras: one at the ticket check and one at
 the aircraft door. When someone has to leave the aircraft, crew see at once which bags are theirs and tick each one off.
 
+**[Try it in your browser](https://kaankuzu1.github.io/cabin-bag-match/)**: two boardings in 3D, played on the real crew
+screen. Nothing to install, and nothing you do there is sent anywhere.
+
 ![The crew screen during boarding, with both cameras, the seat map and the passengers on board](docs/images/boarding.jpg)
 
 ## What crew can do
@@ -33,8 +36,9 @@ the aircraft door. When someone has to leave the aircraft, crew see at once whic
 
 ## How well it does
 
-In both 3D scenes it linked every bag to the right passenger, and showed no wrong match as if it were certain. The
-numbers are in [docs/results.md](docs/results.md). They come from simulated scenes and say nothing yet about a real gate.
+In both 3D scenes it linked every bag to the right passenger, and showed no wrong match as if it were certain. When two
+passengers have the same suitcase, it often asks crew to confirm. The numbers, and what went wrong on the way, are in
+[docs/results.md](docs/results.md). They come from simulated scenes and say nothing yet about a real gate.
 
 Known limits:
 
@@ -93,6 +97,8 @@ Play a 3D scene in real time and compare the result with what really happened in
 ```bash
 uv run python -m cabinmatch.score --truth scene/out/truth.json --setup 3d-boarding --runs 3
 ```
+
+The web demo is in `site`; [its README](site/README.md) says how it works and how to build it.
 
 `scene/render.sh` renders the scene again with Blender 5.3. Its people come from Microsoft Rocketbox and aren't in this
 repository. Only `score.py` may read a truth file.

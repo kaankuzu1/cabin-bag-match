@@ -52,6 +52,8 @@ RUNNER_UP = 0.15       # smallest share worth remembering as "could also be thei
 RECENT = 3.0           # seconds; when the latest evidence points to somebody else, ask
 SAME_BAG_MIN = 0.70    # two pieces of one owner's bag tracks look alike enough to be one bag
 SAME_BAG_MAYBE = 0.45  # alike enough to ask
+BAG_SEAM = 0.3         # longest, in seconds, that one bag is found as two overlapping ones where its tracking broke
+BAG_LOST = 2.0         # seconds within which a bag lost before it had an owner is found again nearby
 
 # Recognising ticketed passengers at the aircraft door.
 DOOR_MIN = 0.42        # look alike enough to be sure
@@ -60,6 +62,7 @@ DOOR_MAYBE = 0.25      # below this it is nobody we know
 DOOR_ORDER = 0.03      # most that boarding order can add
 DOOR_WAIT = 0.5        # seconds after crossing the line before deciding, so trailing bags are seen
 DOOR_BAG_MIN = 0.38    # a bag at the door looks enough like a recorded one
+DOOR_BAG_MAYBE = 0.25  # their own bag, less alike than that: ask whether it is the same one
 DOOR_FULL_VIEW = 6     # pictures in full view before a missing suitcase means anything
 
 # Session data stays off the Desktop, which iCloud copies to the internet.
@@ -74,5 +77,7 @@ LOOKUP_SIDE = 1280     # longest side of a photo after scaling down
 SHOWN_BEHIND = 0.5     # the video on screen runs this far behind, so outlines can be placed between analysed pictures
 BLUR_NEARBY = 0.7      # a head is blurred this long before someone is first found and after they are last found
 BLUR_GROWN = 0.25      # and that area is larger by this share
+BLUR_AROUND = 0.25     # someone whose box changes a lot within this long is coming into view or leaving it:
+BLUR_CHANGE = 0.15     # by this share of its height. Their head may then be anywhere those boxes were
 RESEND = 1.0           # between updates about the same person or bag
 GONE = 2.0             # out of view this long means they walked on

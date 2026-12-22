@@ -9,7 +9,7 @@ WHOLE = (0, 0, 1, 1)
 @pytest.mark.parametrize("rgb, name", [
     ((25, 25, 28), "Black"), ((185, 188, 192), "Silver"), ((190, 35, 35), "Red"), ((28, 38, 90), "Navy"),
     ((240, 150, 185), "Pink"), ((40, 120, 210), "Blue"), ((30, 130, 70), "Green"), ((245, 245, 245), "White"),
-    ((115, 115, 118), "Grey"), ((240, 130, 20), "Orange"), ((110, 70, 40), "Brown"),
+    ((115, 115, 118), "Grey"), ((101, 121, 133), "Grey"), ((119, 137, 148), "Grey"), ((240, 130, 20), "Orange"), ((110, 70, 40), "Brown"),
 ])
 def test_color_name(rgb, name):
     assert color_name(np.full((80, 60, 3), rgb, np.uint8), WHOLE) == name

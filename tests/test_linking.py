@@ -92,9 +92,9 @@ def test_bag_changing_hands_is_unsure_and_names_both():
     assert {x.owner, x.runner_up} == {1, 2} and not x.sure
 
 
-def pieces(look, gap=1.0):
+def pieces(look, gap=1.0, behind=0.06):
     p = Walk(1, "person", lambda t: 0.1 + 0.08 * t)
-    first, second = pulled(3, p), pulled(4, p, look=look)
+    first, second = pulled(3, p), pulled(4, p, behind=behind, look=look)
     first.end, second.start = 4, 4 + gap
     second.track.first = 4 + gap
     linker = BagLinker()
@@ -110,9 +110,50 @@ def test_broken_track_with_another_look_is_unsure():
     assert pieces(PARTLY) == [(3, 4, False)]
 
 
+def test_three_pieces_are_one_bag_when_each_looks_like_the_one_before():
+    p = Walk(1, "person", lambda t: 0.1 + 0.05 * t)
+    middle = (RED + BLUE) / np.linalg.norm(RED + BLUE)
+    walks = [p] + [pulled(id, p, look=look) for id, look in ((3, RED), (4, middle), (5, BLUE))]
+    for i, bag in enumerate(walks[1:]):
+        bag.start, bag.end = 5 * i, 5 * i + 4
+        bag.track.first = bag.start
+    linker = BagLinker()
+    link(walks, 14, linker=linker)
+    assert linker.same_bag() == [(3, 4, True), (3, 5, True)]
+
+
+def test_a_bag_found_twice_for_a_moment_is_one_bag():
+    assert pieces(ALIKE, gap=-0.125) == [(3, 4, True)]
+
+
+def test_two_alike_bags_side_by_side_for_a_moment_stay_two():
+    assert pieces(ALIKE, gap=-0.125, behind=0.12) == []
+
+
 def test_a_different_bag_is_not_joined():
     assert pieces(BLUE) == []
 
 
 def test_two_alike_bags_seen_together_are_never_joined():
     assert pieces(RED, gap=-2.0) == []
+
+
+def glimpse(look=ALIKE, back=2.0, moved=0.0):
+    """A bag seen too briefly to have an owner, and one found soon after."""
+    p = Walk(1, "person", lambda t: 0.1 + 0.08 * t)
+    first, second = pulled(3, p), pulled(4, p, behind=0.06 - moved, look=look)
+    first.end, second.start = 0.7, back
+    second.track.first = back
+    linker = BagLinker()
+    link([p, first, second], 7, linker=linker)
+    return linker.same_bag()
+
+
+def test_bag_lost_before_it_had_an_owner_joins_the_piece_that_has_one():
+    assert glimpse(back=1.0) == [(4, 3, True)]
+    assert glimpse(PARTLY, back=1.0) == [(4, 3, False)]
+
+
+def test_a_glimpse_of_another_bag_stays_on_the_record():
+    assert glimpse(BLUE, back=1.0) == []
+    assert glimpse(back=4.0) == []
