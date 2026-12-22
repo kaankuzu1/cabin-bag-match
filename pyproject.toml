@@ -1,0 +1,27 @@
+[project]
+name = "cabinmatch"
+version = "0.1.0"
+description = "Demo: watch a boarding video and link cabin bags to passengers"
+requires-python = "==3.12.*"
+dependencies = [
+    "av",
+    "fastapi",
+    "numpy",
+    "pillow",
+    "rfdetr==1.13.2",
+    "scipy",
+    "torch==2.16.*",
+    "transformers",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = ["httpx", "pytest"]
+
+[build-system]
+requires = ["uv_build>=0.10,<0.11"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

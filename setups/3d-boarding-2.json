@@ -1,0 +1,44 @@
+{
+  "name": "3D boarding 2",
+  "views": [
+    {
+      "role": "gate",
+      "source": "scene/out-second/gate.mp4",
+      "starts_after": 0,
+      "scanner": [
+        0.4618,
+        0.6569,
+        0.6188,
+        0.7771
+      ],
+      "staff": [
+        0.4044,
+        0.2603,
+        0.5655,
+        0.4538
+      ],
+      "door_line": null,
+      "inward": "right"
+    },
+    {
+      "role": "door",
+      "source": "scene/out-second/door.mp4",
+      "starts_after": 0,
+      "scanner": null,
+      "staff": null,
+      "door_line": [
+        [
+          0.4386,
+          0.6616
+        ],
+        [
+          0.6436,
+          0.7752
+        ]
+      ],
+      "inward": "left"
+    }
+  ],
+  "labels": "invented",
+  "simulation": true
+}
